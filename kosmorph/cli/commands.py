@@ -1,8 +1,10 @@
 import argparse
+import contextlib
 import json
 import os
 import sys
 from pathlib import Path
+
 from kosmorph import __version__
 from kosmorph.core.backends import detect_backends
 from kosmorph.core.contracts import ConflictPolicy
@@ -18,10 +20,9 @@ BANNER = r"""
 
 def print_banner(start_rgb: tuple[int, int, int] = (0, 245, 212), end_rgb: tuple[int, int, int] = (155, 93, 229)) -> None:
     if hasattr(sys.stdout, "reconfigure"):
-        try:
+        # Best-effort: some redirected/piped stdout objects refuse reconfiguration.
+        with contextlib.suppress(OSError, ValueError, AttributeError):
             sys.stdout.reconfigure(encoding="utf-8")
-        except Exception:
-            pass
 
     lines = BANNER.strip("\n").splitlines()
     use_color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")

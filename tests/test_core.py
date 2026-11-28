@@ -1,5 +1,6 @@
 import json
 import sys
+
 import kosmorph.modules  # noqa: F401
 from kosmorph import __app_name__, __version__
 from kosmorph.core.config import ConfigManager

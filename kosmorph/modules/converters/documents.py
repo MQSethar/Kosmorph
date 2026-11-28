@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from kosmorph.core.contracts import TaskContext, TaskResult
 from kosmorph.core.registry import register_action
 from kosmorph.core.safety import atomic_output, resolve_destination
@@ -32,7 +33,7 @@ def pdf_to_text(ctx: TaskContext, paths: list[str | Path], output_dir: str | Pat
             with atomic_output(dest) as tmp:
                 tmp.write_text("\n--- Page Break ---\n".join(chunks), encoding="utf-8")
             outputs.append(dest)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - per-file isolation: one bad input must not abort the batch
             errors.append(f"{src.name}: {exc}")
 
     return TaskResult(success=len(errors) == 0, message=f"Extracted {len(outputs)} text file(s).", outputs=outputs, errors=errors)
@@ -75,7 +76,7 @@ def pdf_to_docx(ctx: TaskContext, paths: list[str | Path], output_dir: str | Pat
                 finally:
                     converter.close()
             outputs.append(dest)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - per-file isolation: one bad input must not abort the batch
             errors.append(f"{src.name}: {exc}")
 
     return TaskResult(success=len(errors) == 0, message=f"Converted {len(outputs)} PDF(s) to DOCX.", outputs=outputs, errors=errors)
@@ -113,7 +114,7 @@ def markdown_to_html(ctx: TaskContext, paths: list[str | Path], output_dir: str 
             with atomic_output(dest) as tmp:
                 tmp.write_text(html, encoding="utf-8")
             outputs.append(dest)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - per-file isolation: one bad input must not abort the batch
             errors.append(f"{src.name}: {exc}")
 
     return TaskResult(success=len(errors) == 0, message=f"Rendered {len(outputs)} HTML file(s).", outputs=outputs, errors=errors)

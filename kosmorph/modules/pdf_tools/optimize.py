@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from kosmorph.core.contracts import TaskContext, TaskResult
 from kosmorph.core.registry import register_action
 from kosmorph.core.safety import atomic_output, resolve_destination
@@ -22,9 +23,8 @@ def compress_pdf(ctx: TaskContext, paths: list[str | Path]) -> TaskResult:
         dest = resolve_destination(src.with_name(f"{src.stem}_compressed.pdf"), ctx.conflict_policy)
         if dest is None:
             continue
-        with pymupdf.open(src) as doc:
-            with atomic_output(dest) as tmp:
-                doc.save(str(tmp), garbage=4, deflate=True, clean=True)
+        with pymupdf.open(src) as doc, atomic_output(dest) as tmp:
+            doc.save(str(tmp), garbage=4, deflate=True, clean=True)
         outputs.append(dest)
 
     return TaskResult(success=True, message=f"Compressed {len(outputs)} PDF(s).", outputs=outputs)

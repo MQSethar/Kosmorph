@@ -1,7 +1,9 @@
 import threading
+from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import Any, Callable, Optional
+from typing import Any
+
 from .contracts import ConflictPolicy, TaskContext, TaskResult
 from .registry import registry
 
@@ -12,7 +14,7 @@ class JobHandle:
     action_id: str
     kwargs: dict[str, Any]
     cancel_event: threading.Event
-    future: Optional[Future] = None
+    future: Future | None = None
 
     def cancel(self) -> None:
         self.cancel_event.set()
@@ -28,8 +30,8 @@ class TaskRunner:
         self,
         action_id: str,
         *,
-        on_progress: Optional[Callable[[int, int, str], None]] = None,
-        on_complete: Optional[Callable[[TaskResult], None]] = None,
+        on_progress: Callable[[int, int, str], None] | None = None,
+        on_complete: Callable[[TaskResult], None] | None = None,
         conflict_policy: ConflictPolicy = ConflictPolicy.RENAME,
         dry_run: bool = False,
         **kwargs: Any,
@@ -54,7 +56,7 @@ class TaskRunner:
         def _worker() -> TaskResult:
             try:
                 result = spec.handler(ctx=ctx, **kwargs)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - worker boundary: surface any action failure as a TaskResult
                 result = TaskResult(success=False, message=str(exc), errors=[str(exc)])
             if on_complete:
                 on_complete(result)
@@ -70,7 +72,7 @@ class TaskRunner:
         *,
         conflict_policy: ConflictPolicy = ConflictPolicy.RENAME,
         dry_run: bool = False,
-        on_progress: Optional[Callable[[int, int, str], None]] = None,
+        on_progress: Callable[[int, int, str], None] | None = None,
         **kwargs: Any,
     ) -> TaskResult:
         spec = registry.get(action_id)

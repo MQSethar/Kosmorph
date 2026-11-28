@@ -1,3 +1,3 @@
-from . import pages, optimize, security
+from . import optimize, pages, security
 
-__all__ = ["pages", "optimize", "security"]
+__all__ = ["optimize", "pages", "security"]

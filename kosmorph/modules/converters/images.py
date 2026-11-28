@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from kosmorph.core.contracts import TaskContext, TaskResult
 from kosmorph.core.registry import register_action
 from kosmorph.core.safety import atomic_output, resolve_destination
@@ -44,7 +45,7 @@ def convert_images(
                     pil_format = "JPEG" if ext in {"jpg", "jpeg"} else ext.upper()
                     img.save(tmp, format=pil_format)
             outputs.append(dest)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - per-file isolation: one bad input must not abort the batch
             errors.append(f"{src.name}: {exc}")
 
     return TaskResult(

@@ -1,5 +1,6 @@
 import zipfile
 from pathlib import Path
+
 from kosmorph.core.contracts import TaskContext, TaskResult
 from kosmorph.core.registry import register_action
 from kosmorph.core.safety import atomic_output, resolve_destination
@@ -18,17 +19,16 @@ def create_zip(ctx: TaskContext, paths: list[str | Path], output_path: str | Pat
         return TaskResult(success=True, message="Skipped existing archive.")
 
     items = [Path(p) for p in paths if Path(p).exists()]
-    with atomic_output(dest) as tmp:
-        with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-            for idx, item in enumerate(items, start=1):
-                if ctx.is_cancelled():
-                    break
-                ctx.report(idx, len(items), f"Archiving {item.name}")
-                if item.is_file():
-                    zf.write(item, arcname=item.name)
-                elif item.is_dir():
-                    for child in item.rglob("*"):
-                        if child.is_file():
-                            zf.write(child, arcname=str(child.relative_to(item.parent)))
+    with atomic_output(dest) as tmp, zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for idx, item in enumerate(items, start=1):
+            if ctx.is_cancelled():
+                break
+            ctx.report(idx, len(items), f"Archiving {item.name}")
+            if item.is_file():
+                zf.write(item, arcname=item.name)
+            elif item.is_dir():
+                for child in item.rglob("*"):
+                    if child.is_file():
+                        zf.write(child, arcname=str(child.relative_to(item.parent)))
 
     return TaskResult(success=True, message=f"Created archive {dest.name}.", outputs=[dest])

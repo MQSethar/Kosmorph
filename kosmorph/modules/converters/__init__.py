@@ -1,3 +1,3 @@
-from . import images, documents, office, structured
+from . import documents, images, office, structured
 
-__all__ = ["images", "documents", "office", "structured"]
+__all__ = ["documents", "images", "office", "structured"]

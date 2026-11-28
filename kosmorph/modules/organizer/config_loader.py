@@ -7,6 +7,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from kosmorph.core.paths import app_config_dir
+
 from .categories import CATEGORIES_TEMPLATE
 
 logger = logging.getLogger("kosmorph.organizer.config")
@@ -70,7 +71,8 @@ def load_category_template(config_path: Path | None = None) -> tuple[dict[str, d
     try:
         with open(target, "rb") as f:
             raw = tomllib.load(f)
-    except Exception as exc:
+    except (OSError, ValueError) as exc:
+        # ValueError covers TOMLDecodeError and UnicodeDecodeError from a malformed file.
         logger.warning("Invalid TOML in %s (%s); falling back to built-in categories.", target, exc)
         return deepcopy(CATEGORIES_TEMPLATE), None
 

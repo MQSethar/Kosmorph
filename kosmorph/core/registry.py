@@ -1,5 +1,6 @@
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable, Optional
+
 from .contracts import TaskResult
 
 
@@ -28,11 +29,11 @@ class ActionRegistry:
         name: str,
         category: str,
         description: str = "",
-        input_extensions: Optional[set[str]] = None,
-        output_formats: Optional[list[str]] = None,
+        input_extensions: set[str] | None = None,
+        output_formats: list[str] | None = None,
         supports_batch: bool = True,
         supports_dry_run: bool = False,
-        required_backends: Optional[list[str]] = None,
+        required_backends: list[str] | None = None,
     ) -> Callable[[Callable[..., TaskResult]], Callable[..., TaskResult]]:
         def decorator(func: Callable[..., TaskResult]) -> Callable[..., TaskResult]:
             self._actions[id] = ActionSpec(

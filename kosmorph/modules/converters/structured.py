@@ -2,6 +2,7 @@ import csv
 import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
 from kosmorph.core.contracts import TaskContext, TaskResult
 from kosmorph.core.registry import register_action
 from kosmorph.core.safety import atomic_output, resolve_destination
@@ -65,7 +66,7 @@ def convert_structured(
                 else:
                     raise ValueError(f"Unsupported structured format: {ext}")
             outputs.append(dest)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - per-file isolation: one bad input must not abort the batch
             errors.append(f"{src.name}: {exc}")
 
     return TaskResult(success=len(errors) == 0, message=f"Converted {len(outputs)} data file(s).", outputs=outputs, errors=errors)

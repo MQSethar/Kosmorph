@@ -1,7 +1,6 @@
 import json
 from pathlib import Path
-from typing import Any
-
+from typing import Any, ClassVar
 
 from .paths import app_config_dir
 
@@ -9,7 +8,7 @@ from .paths import app_config_dir
 class ConfigManager:
     """Manages persistent user settings and presets in ``app_config_dir()/config.json``."""
 
-    DEFAULTS: dict[str, Any] = {
+    DEFAULTS: ClassVar[dict[str, Any]] = {
         "theme": "system",
         "conflict_policy": "rename",
         "preferred_office_backend": "auto",

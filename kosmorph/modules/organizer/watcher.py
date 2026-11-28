@@ -18,6 +18,7 @@ from pathlib import Path
 from kosmorph.core.contracts import ConflictPolicy, MoveOperation, TaskContext
 from kosmorph.core.paths import app_data_dir
 from kosmorph.core.safety import UndoJournal, resolve_destination
+
 from .config_loader import load_category_template
 from .engine import _classify_file, organize_folder
 from .ignore import IgnoreRules
@@ -45,8 +46,9 @@ def _load_watches() -> dict:
     if watches_file.exists():
         try:
             return json.loads(watches_file.read_text(encoding="utf-8"))
-        except Exception:
-            pass
+        except (OSError, json.JSONDecodeError):
+            # Unreadable or corrupt registry: treat it as empty rather than crashing the CLI.
+            return {}
     return {}
 
 
@@ -192,7 +194,7 @@ def kill_watch(path: Path) -> tuple[bool, str]:
             os.kill(pid, signal.SIGTERM)
         remove_watch(path)
         return True, f"Stopped watcher (PID {pid})"
-    except Exception as exc:
+    except (OSError, AttributeError) as exc:
         remove_watch(path)
         return False, f"Error stopping PID {pid}: {exc}"
 

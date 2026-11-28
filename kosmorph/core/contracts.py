@@ -1,7 +1,8 @@
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any
 
 
 class ConflictPolicy(str, Enum):
@@ -25,7 +26,7 @@ def _never_cancelled() -> bool:
 @dataclass(slots=True)
 class TaskContext:
     """Execution context passed to every backend action."""
-    on_progress: Optional[Callable[[int, int, str], None]] = None
+    on_progress: Callable[[int, int, str], None] | None = None
     is_cancelled: Callable[[], bool] = _never_cancelled
     conflict_policy: ConflictPolicy = ConflictPolicy.RENAME
     dry_run: bool = False
