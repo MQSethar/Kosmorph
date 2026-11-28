@@ -6,7 +6,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/Version-0.2.0-blue" alt="Version 0.2.0">
+  <img src="https://img.shields.io/badge/Version-0.3.0-blue" alt="Version 0.3.0">
   <img src="https://img.shields.io/badge/Status-Beta-orange" alt="Beta">
   <img src="https://img.shields.io/badge/Platform-Cross--platform-lightgrey" alt="Cross-platform">
   <img src="https://img.shields.io/badge/License-MIT-green" alt="MIT License">
@@ -14,7 +14,7 @@
 
 **Kosmorph** is a modular, lightweight, cross-platform file management and document utility suite. It brings intelligent folder organization, file operations, document conversion, PDF processing, image utilities, and spreadsheet tools together in one application.
 
-Built around a decoupled Python backend, Kosmorph provides both a Tkinter desktop interface and a command-line interface (CLI). Its smart organization engine incorporates **FOLDR's 31-category sorting architecture**, customizable TOML rules, MIME-type detection and overrides, watch-folder automation, and an ID-based undo journal. 
+Built around a decoupled Python backend, Kosmorph provides both a Tkinter desktop interface and a command-line interface (CLI). Its built-in smart organization engine provides 31-category sorting, customizable TOML rules, MIME-type detection and overrides, watch-folder automation, and an ID-based undo journal.
 
 ---
 
@@ -45,7 +45,7 @@ Managing files across multiple directories and working with different document f
 
 The application uses a shared action registry to discover and execute operations. Users can run those actions from the desktop GUI or through the CLI. Its modular design separates core execution and safety infrastructure from individual feature modules, making the codebase easier to maintain and extend.
 
-For file organization, Kosmorph builds on FOLDR's category-based sorting approach and adds configurable rules, MIME-type handling, recursive organization, and folder watching. Supporting utilities cover file operations, document conversion, PDFs, images, and CSV data.
+For file organization, Kosmorph provides a category-based sorting engine with configurable rules, MIME-type handling, recursive organization, and folder watching. Supporting utilities cover file operations, document conversion, PDFs, images, and CSV data.
 
 ---
 
@@ -53,7 +53,7 @@ For file organization, Kosmorph builds on FOLDR's category-based sorting approac
 
 ### Intelligent File Organization
 
-- Smart sorting across 31 file categories, based on the FOLDR engine.
+- Smart sorting across 31 file categories.
 - Extension-based organization strategies.
 - Custom TOML rules for configurable sorting behavior.
 - MIME-type detection and override support.
@@ -156,6 +156,7 @@ Kosmorph/
 │   ├── __main__.py              # Application entry point
 │   │
 │   ├── core/                    # Shared application infrastructure
+│   │   ├── paths.py             # Platform-aware app config, data, and plugin directories
 │   │   ├── contracts.py         # TaskContext, TaskResult, MoveOperation, ConflictPolicy
 │   │   ├── registry.py          # Action registration, discovery, and search
 │   │   ├── runner.py            # Background execution, cancellation, and job history
@@ -179,9 +180,9 @@ Kosmorph/
 ├── tests/                       # Automated test suite
 ├── .gitattributes
 ├── .gitignore
+├── CHANGELOG.md
 ├── LICENSE
-├── pyproject.toml               # Package metadata and optional dependencies
-├── requirements.txt             # Core Python dependencies
+├── pyproject.toml               # Package metadata, dependencies, and tool config
 └── README.md
 ```
 
@@ -250,11 +251,7 @@ From the repository root:
 python -m kosmorph
 ```
 
-After installation, either console command can also launch the application:
-
-```bash
-kosmos
-```
+After installation, the console command can also launch the application:
 
 ```bash
 kosmorph
@@ -267,7 +264,7 @@ python -m kosmorph list
 python -m kosmorph organize ./Downloads --dry-run
 ```
 
-After installation, use the `kosmos` or `kosmorph` command directly.
+After installation, use the `kosmorph` command directly.
 
 ---
 
@@ -275,24 +272,22 @@ After installation, use the `kosmos` or `kosmorph` command directly.
 
 | Command | Description |
 |---|---|
-| `kosmos` | Launch the desktop GUI |
-| `kosmos gui` | Launch the desktop GUI |
-| `kosmos list` | List registered actions |
-| `kosmos search pdf` | Search actions by keyword |
-| `kosmos diagnostics` | Check optional external backends |
-| `kosmos organize ./Downloads --dry-run` | Preview an organization operation |
-| `kosmos organize ./Downloads --strategy extension --smart --dry-run` | Preview smart, extension-based organization |
-| `kosmos organize ./Downloads --recursive --depth 2` | Organize files recursively to the specified depth |
-| `kosmos watch ./Downloads --recursive` | Start a folder watcher |
-| `kosmos watches` | List active folder watchers |
-| `kosmos unwatch ./Downloads` | Stop a folder watcher |
-| `kosmos history` | View operation history |
-| `kosmos undo` | Undo the latest recorded operation |
-| `kosmos undo --id <ID>` | Undo a specific operation by ID |
-| `kosmos convert report.docx --to pdf` | Convert a document to PDF |
-| `kosmos convert data.json --to csv` | Convert JSON data to CSV |
-
-Use `kosmorph` instead of `kosmos` where preferred; both console scripts are defined by the project.
+| `kosmorph` | Launch the desktop GUI |
+| `kosmorph gui` | Launch the desktop GUI |
+| `kosmorph list` | List registered actions |
+| `kosmorph search pdf` | Search actions by keyword |
+| `kosmorph diagnostics` | Check optional external backends |
+| `kosmorph organize ./Downloads --dry-run` | Preview an organization operation |
+| `kosmorph organize ./Downloads --strategy extension --smart --dry-run` | Preview smart, extension-based organization |
+| `kosmorph organize ./Downloads --recursive --depth 2` | Organize files recursively to the specified depth |
+| `kosmorph watch ./Downloads --recursive` | Start a folder watcher |
+| `kosmorph watches` | List active folder watchers |
+| `kosmorph unwatch ./Downloads` | Stop a folder watcher |
+| `kosmorph history` | View operation history |
+| `kosmorph undo` | Undo the latest recorded operation |
+| `kosmorph undo --id <ID>` | Undo a specific operation by ID |
+| `kosmorph convert report.docx --to pdf` | Convert a document to PDF |
+| `kosmorph convert data.json --to csv` | Convert JSON data to CSV |
 
 ---
 
@@ -312,7 +307,7 @@ Some operations can use external applications installed on the host system. Avai
 Run the built-in diagnostics command to check detected backends:
 
 ```bash
-kosmos diagnostics
+kosmorph diagnostics
 ```
 
 ---
@@ -335,11 +330,10 @@ Always review a dry-run result before applying large-scale file operations, and 
 
 ## Plugin Support
 
-Kosmorph supports dynamic loading of external plugins from the following user-level directory:
+Kosmorph supports dynamic loading of external plugins from the user-level plugins directory inside its app data directory (overrideable via `$KOSMORPH_HOME`):
 
-```text
-~/.kosmos/plugins
-```
+- **Linux / macOS:** `~/.local/share/kosmorph/plugins` (or `$XDG_DATA_HOME/kosmorph/plugins`)
+- **Windows:** `%LOCALAPPDATA%\kosmorph\plugins`
 
 This provides an extension point for adding custom actions without placing their implementation directly inside the core application modules.
 

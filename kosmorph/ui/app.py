@@ -1,4 +1,4 @@
-"""Kosmos Desktop GUI — Powered by ActionRegistry & Threaded TaskRunner."""
+"""Kosmorph Desktop GUI — Powered by ActionRegistry & Threaded TaskRunner."""
 
 from __future__ import annotations
 
@@ -11,16 +11,17 @@ from kosmorph import __version__
 from kosmorph.core.backends import detect_backends
 from kosmorph.core.config import ConfigManager
 from kosmorph.core.contracts import ConflictPolicy, TaskResult
+from kosmorph.core.paths import app_config_dir, app_data_dir, plugins_dir
 from kosmorph.core.registry import ActionSpec, registry
 from kosmorph.core.runner import JobHandle, TaskRunner
 from kosmorph.core.safety import UndoJournal
 from kosmorph.ui.theme import apply_styles, detect_system_dark_mode
 
 
-class KosmosApp:
+class KosmorphApp:
     def __init__(self, root: tk.Tk):
         self.root = root
-        self.root.title(f"Kosmos v{__version__} — File & Document Utility Suite")
+        self.root.title(f"Kosmorph v{__version__} — File & Document Utility Suite")
         self.root.geometry("1080x740")
         self.root.minsize(860, 600)
 
@@ -54,7 +55,7 @@ class KosmosApp:
 
         brand = tk.Label(
             self.sidebar,
-            text="KOSMOS",
+            text="KOSMORPH",
             font=("Segoe UI", 16, "bold"),
             bg="#111827",
             fg="#ffffff",
@@ -136,7 +137,7 @@ class KosmosApp:
 
         self.log_text = tk.Text(bottom, height=5, wrap="word", font=("Consolas", 9), relief="flat", padx=10, pady=6)
         self.log_text.grid(row=2, column=0, sticky="ew")
-        self.log(f"Kosmos v{__version__} initialized — {len(registry.all_actions())} backend actions loaded.")
+        self.log(f"Kosmorph v{__version__} initialized — {len(registry.all_actions())} backend actions loaded.")
 
     def _select_view(self, key: str) -> None:
         for k, frame in self.views.items():
@@ -180,7 +181,7 @@ class KosmosApp:
         self.log_text.see(tk.END)
         self.status_var.set(msg)
 
-    # ── View 1: Smart Organizer (FOLDR Engine) ─────────────────────────────────
+    # ── View 1: Smart Organizer ────────────────────────────────────────────────
 
     def _build_organizer_view(self) -> ttk.Frame:
         view = ttk.Frame(self.main_area)
@@ -587,7 +588,9 @@ class KosmosApp:
                 if st.version:
                     lines.append(f"      Version    : {st.version}")
             lines.append(f"\nRegistered Actions : {len(registry.all_actions())}")
-            lines.append(f"User Config Dir    : {Path.home() / '.kosmos'}")
+            lines.append(f"User Config Dir    : {app_config_dir()}")
+            lines.append(f"User Data Dir      : {app_data_dir()}")
+            lines.append(f"Plugins Dir        : {plugins_dir()}")
             report = "\n".join(lines)
             self.root.after(0, lambda: self._set_diag_text(report))
 
@@ -657,5 +660,5 @@ class KosmosApp:
 
 def launch_gui() -> None:
     root = tk.Tk()
-    KosmosApp(root)
+    KosmorphApp(root)
     root.mainloop()

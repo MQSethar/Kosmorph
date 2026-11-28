@@ -1,12 +1,24 @@
 import json
+import sys
+
 import kosmorph.modules  # noqa: F401
+from kosmorph import __app_name__, __version__
+from kosmorph.core.config import ConfigManager
 from kosmorph.core.contracts import ConflictPolicy
+from kosmorph.core.paths import app_config_dir, app_data_dir, ensure_dir, plugins_dir
 from kosmorph.core.registry import registry
 from kosmorph.core.runner import TaskRunner
 from kosmorph.core.safety import UndoJournal
+from kosmorph.modules.organizer.config_loader import default_categories_toml, load_category_template
+from kosmorph.modules.organizer.ignore import IgnoreRules
 
 
-def test_registry_has_all_core_and_foldr_actions():
+def test_package_brand_identity():
+    assert __app_name__ == "Kosmorph"
+    assert __version__ == "0.3.0"
+
+
+def test_registry_has_core_actions():
     ids = {spec.id for spec in registry.all_actions()}
     assert "organizer.sort" in ids
     assert "convert.image" in ids
@@ -18,15 +30,55 @@ def test_registry_has_all_core_and_foldr_actions():
     assert "files.clean_empty_dirs" in ids
 
 
-def test_foldr_organizer_categories_ignore_and_id_undo(tmp_path):
+def test_paths_respect_kosmorph_home_and_xdg(tmp_path, monkeypatch):
+    custom_home = tmp_path / "custom_home"
+    monkeypatch.setenv("KOSMORPH_HOME", str(custom_home))
+    assert app_data_dir() == custom_home
+    assert app_config_dir() == custom_home
+    assert plugins_dir() == custom_home / "plugins"
+    created = ensure_dir(plugins_dir())
+    assert created.is_dir()
+
+    monkeypatch.delenv("KOSMORPH_HOME")
+    if sys.platform != "win32":
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg_data"))
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg_cfg"))
+        assert app_data_dir() == tmp_path / "xdg_data" / "kosmorph"
+        assert app_config_dir() == tmp_path / "xdg_cfg" / "kosmorph"
+        assert plugins_dir() == tmp_path / "xdg_data" / "kosmorph" / "plugins"
+
+
+def test_config_manager_uses_isolated_config_dir():
+    cfg = ConfigManager()
+    assert cfg.config_path == app_config_dir() / "config.json"
+    cfg.set("theme", "dark")
+
+    reloaded = ConfigManager()
+    assert reloaded.get("theme") == "dark"
+
+
+def test_kosmorph_toml_category_config(tmp_path):
+    assert default_categories_toml() == app_config_dir() / "categories.toml"
+    custom_toml = tmp_path / "categories.toml"
+    custom_toml.write_text(
+        '[kosmorph]\nmerge = true\n\n["RAW Photos"]\nfolder = "RAW_Photos"\nextensions = [".dng"]\n',
+        encoding="utf-8",
+    )
+    template, loaded_from = load_category_template(custom_toml)
+    assert loaded_from == str(custom_toml)
+    assert "RAW Photos" in template
+    assert ".dng" in template["RAW Photos"]["ext"]
+    assert "Documents" in template
+
+
+def test_organizer_categories_ignore_and_id_undo(tmp_path):
     (tmp_path / "photo.png").write_bytes(b"fake")
     (tmp_path / "model.stl").write_bytes(b"solid cube")
     (tmp_path / "notes.md").write_text("# hello", encoding="utf-8")
     (tmp_path / "ignored.tmp").write_text("skip me", encoding="utf-8")
-    (tmp_path / ".kosmosignore").write_text("*.tmp\n", encoding="utf-8")
+    (tmp_path / ".kosmorphignore").write_text("*.tmp\n", encoding="utf-8")
 
     runner = TaskRunner()
-    journal = UndoJournal(journal_path=tmp_path / "history.json")
 
     preview = runner.run_sync("organizer.sort", target_dir=tmp_path, dry_run=True)
     assert preview.success
@@ -48,6 +100,16 @@ def test_foldr_organizer_categories_ignore_and_id_undo(tmp_path):
     assert skipped == 0
     assert (tmp_path / "photo.png").exists()
     assert not (tmp_path / "3D_Models").exists()
+
+
+def test_global_kosmorphignore(tmp_path):
+    global_ignore = app_config_dir() / ".kosmorphignore"
+    global_ignore.parent.mkdir(parents=True, exist_ok=True)
+    global_ignore.write_text("*.secret\n", encoding="utf-8")
+
+    rules = IgnoreRules(tmp_path, use_global=True)
+    assert rules.matches_file(tmp_path / "keys.secret")
+    assert rules.matches_dir(tmp_path / ".kosmorph")
 
 
 def test_empty_dirs_and_duplicates(tmp_path):

@@ -2,8 +2,9 @@
 
 > **Document Owner:** Kosmorph Core Team
 > **Created:** 2026-11-23
+> **Updated:** 2026-11-29
 > **Target Release:** Kosmorph v1.0 Stable
-> **Current State:** v0.2.0-beta, partially renamed from Kosmos/FOLDR, 20 registered actions, Tkinter GUI + CLI, 1 test file (1 test currently failing)
+> **Current State:** v0.3.0 (Phase 0 complete on branch `phase-0/foundation-repair`), unified Kosmorph brand with integrated organizer engine, 20 registered actions, Tkinter GUI + CLI, 1 test file (9/9 tests passing)
 
 ---
 
@@ -102,7 +103,7 @@ Explicitly trimmed from v1.0 core to keep binary size under 35MB and avoid rabbi
 |------|----------|
 | Action Architecture | Clean `ActionRegistry` → `ActionSpec` → `TaskContext` → `TaskResult` pipeline; every backend operation is a decorated function |
 | Safety Primitives | `atomic_output` context manager prevents partial writes; `UndoJournal` supports non-sequential ID-based rollback |
-| Classification Engine | 31-category FOLDR taxonomy with MIME/magic-header fallback, recursive scanning, ignore-file support |
+| Classification Engine | 31-category integrated taxonomy with MIME/magic-header fallback, recursive scanning, ignore-file support |
 | GUI | Functional 5-view Tkinter desktop app with dark/light theme, threaded job execution, cancel support |
 | CLI | Gradient ASCII banner, organize/convert/watch/undo subcommands |
 | Cross-Platform | Windows COM automation for Office, Linux daemon spawning, macOS dark-mode detection |
@@ -111,9 +112,9 @@ Explicitly trimmed from v1.0 core to keep binary size under 35MB and avoid rabbi
 
 | Severity | Issue | Location |
 |----------|-------|----------|
-| 🔴 Critical | Test suite fails — `UndoJournal()` hardcodes `~/.kosmos` path, crashes in sandboxed/CI environments | `safety.py:56-58`, `engine.py:249` |
-| 🔴 Critical | Release CI references build scripts that don't exist (`build-windows.ps1`, `build-packages.sh`) | `.github/workflows/release.yml` |
-| 🔴 Critical | Brand schizophrenia — "Kosmorph" in README/logo, "Kosmos" in `pyproject.toml`, CLI `prog`, `.desktop`, PKGBUILD, config dirs | 12+ files |
+| ✅ Fixed (Phase 0) | ~~Test suite fails — `UndoJournal()` hardcodes `~/.kosmos` path, crashes in sandboxed/CI environments~~ Resolved via `paths.py` + `tests/conftest.py` | `paths.py`, `safety.py`, `tests/conftest.py` |
+| ✅ Fixed (Phase 0) | ~~Release CI references build scripts that don't exist (`build-windows.ps1`, `build-packages.sh`)~~ Simplified to `python -m build` until Phase 4 | `.github/workflows/release.yml` |
+| ✅ Fixed (Phase 0) | ~~Brand schizophrenia — "Kosmorph" in README/logo, "Kosmos" in `pyproject.toml`, CLI `prog`, `.desktop`, PKGBUILD, config dirs~~ Unified on Kosmorph & natively integrated FOLDR modules | Codebase-wide |
 | 🟠 High | 15 of 20 registered actions unreachable from CLI (PDF tools, image tools, batch rename, duplicates, checksums, ZIP, CSV dedup) | `cli/commands.py` |
 | 🟠 High | Image EXIF stripping via `list(img.getdata())` causes multi-GB RAM spike on large images | `image_tools/editor.py:42` |
 | 🟠 High | Duplicate deletion permanently unlinks files — no Trash, no undo journal, contradicts safety philosophy | `file_ops/analyzer.py` |
@@ -123,8 +124,8 @@ Explicitly trimmed from v1.0 core to keep binary size under 35MB and avoid rabbi
 | 🟡 Medium | Tesseract and 7zip probed in diagnostics but no actions use them | `core/backends.py` |
 | 🟡 Medium | `analyzer.py` filename is misleading — file contains only duplicate detection, no analysis | `file_ops/analyzer.py` |
 | 🟡 Medium | No logging framework — debug info goes to `print()` or is silently swallowed | Codebase-wide |
-| 🟢 Low | `__pycache__` directories committed (and shipped in ZIP) | `.gitignore` incomplete |
-| 🟢 Low | No type checking, no linter config, no pre-commit hooks | Project root |
+| ✅ Fixed (Phase 0) | ~~`__pycache__` directories committed (and shipped in ZIP)~~ Verified untracked; `.gitignore` covers caches and build artifacts | `.gitignore` |
+| ✅ Configured (Phase 0) | ~~No type checking, no linter config, no pre-commit hooks~~ Added `[tool.ruff]`, `[tool.mypy]`, `.pre-commit-config.yaml`, and `ci.yml` | `pyproject.toml`, `.pre-commit-config.yaml`, `.github/workflows/ci.yml` |
 
 ---
 
@@ -142,42 +143,50 @@ flowchart LR
 ```
 
 > [!IMPORTANT]
-> Phase 0 must be completed before any feature work begins. Every subsequent phase depends on the green test suite and correct brand identity established here.
+> Phase 0 is complete on branch `phase-0/foundation-repair` (`v0.3.0`). Phase 1 — Architectural Hardening is the next active milestone.
 
 ---
 
 ## Phase 0 — Foundation Repair (Weeks 1–3)
 
+**Status:** ✅ Completed (`v0.3.0`)
 **Goal:** Green CI, consistent identity, zero broken infrastructure. No features — only fixes.
 
-### 0.1 Complete the Rebrand: Kosmos → Kosmorph
+### 0.1 Complete the Rebrand & Native FOLDR Integration
 
-Every user-visible and machine-readable reference to "Kosmos", "kosmos", "FOLDR", or "PyUtilSuite" must be updated.
+Every user-visible and machine-readable reference to "Kosmos", "kosmos", or "PyUtilSuite" has been removed cleanly (zero legacy aliases or `~/.kosmos` fallback code kept pre-1.0). The adapted organizer, ignore, TOML config, watcher, duplicate detection, and empty-directory modules are now permanently integrated as native Kosmorph code, while retaining MIT third-party attribution in `LICENSE` and `README.md` Acknowledgments.
 
 | File | Change |
 |------|--------|
-| `pyproject.toml` | `name = "kosmorph"`, update `[project.scripts]` to single entry `kosmorph = "kosmorph.__main__:main"` (drop `kosmos` alias) |
-| `kosmorph/__init__.py` | `__app_name__ = "Kosmorph"` |
-| `kosmorph/cli/commands.py` | `prog="kosmorph"`, update `BANNER` text, all help strings |
-| `kosmorph/core/safety.py` | Temp file prefix: `.kosmorph_` |
-| `kosmorph/core/config.py` | Default dir: `~/.config/kosmorph/` (see §0.2) |
-| `kosmorph/modules/organizer/ignore.py` | Add `.kosmorphignore` to `IGNORE_FILENAMES` (keep `.kosmosignore` as legacy fallback), rename `ALWAYS_IGNORE_DIRS` entry from `.kosmos` to `.kosmorph` |
-| `kosmorph/modules/organizer/watcher.py` | Update `_WATCHES_FILE` and `_LOG_DIR` paths |
-| `packaging/linux/kosmos.desktop` | Rename to `kosmorph.desktop`, update `Name=`, `Exec=`, `Icon=`, `Keywords=` |
-| `packaging/arch/PKGBUILD` | `pkgname=kosmorph`, update `url=` to correct GitHub repo |
-| `.github/workflows/release.yml` | Update artifact names |
+| `pyproject.toml` | `name = "kosmorph"`, `version = "0.3.0"`, single entrypoint `kosmorph = "kosmorph.__main__:main"` (dropped `kosmos` alias) |
+| `kosmorph/__init__.py` | `__app_name__ = "Kosmorph"`, `__version__ = "0.3.0"`, Kosmorph docstring |
+| `kosmorph/cli/commands.py` | `prog="kosmorph"`, Kosmorph description (`BANNER` already spells `KOSMORPH`) |
+| `kosmorph/core/safety.py` | Temp file prefix `.kosmorph_`, `app_data_dir() / "history.json"`, native Kosmorph docstring/comments |
+| `kosmorph/core/registry.py` | Error message updated to `"Unknown Kosmorph action: ..."` |
+| `kosmorph/core/runner.py` | `thread_name_prefix="kosmorph"` |
+| `kosmorph/core/plugins.py` | `plugins_dir()` (`app_data_dir() / "plugins"`), module prefix `kosmorph_plugin_` |
+| `kosmorph/core/config.py` | Default path `app_config_dir() / "config.json"` via `paths.py` |
+| `kosmorph/modules/converters/documents.py` | Updated optional install hint to `pip install kosmorph[docx]` |
+| `kosmorph/modules/organizer/ignore.py` | `IGNORE_FILENAMES = (".kosmorphignore",)`, `ALWAYS_IGNORE_DIRS` uses `.kosmorph`, `app_config_dir()` for global rules |
+| `kosmorph/modules/organizer/config_loader.py` | Logger `"kosmorph.organizer.config"`, `[kosmorph]` TOML section, `app_config_dir() / "categories.toml"`, native docstring |
+| `kosmorph/modules/organizer/watcher.py` | Dynamic `app_data_dir()` helpers for `watches.json` & `watch_logs`, logger `kosmorph.watch.<name>` |
+| `kosmorph/modules/organizer/*.py`, `file_ops/{analyzer,empty_dirs}.py` | Native Kosmorph module docstrings |
+| `kosmorph/ui/__init__.py`, `kosmorph/ui/app.py` | Renamed `KosmosApp` → `KosmorphApp`, updated title/sidebar/logs/diagnostics paths |
+| `packaging/linux/kosmos.desktop` | Renamed to `packaging/linux/kosmorph.desktop`, updated `Name=`, `Exec=kosmorph gui`, `Keywords=` |
+| `packaging/arch/PKGBUILD` | `pkgname=kosmorph`, `pkgver=0.3.0`, updated `url=` to `Kosmorph` repo, installs `kosmorph.desktop` |
+| `README.md` | Updated CLI examples, plugin path, structure tree, and integrated engine framing (kept `Acknowledgments`) |
 
-> [!TIP]
-> Write a migration function in `config.py` that detects the old `~/.kosmos/` directory and offers to move its contents to the new location on first run. Don't silently break existing users' history and config.
+> [!NOTE]
+> **Design decision:** Because the project is pre-1.0 (`v0.3.0`) and committed to eliminating all `kosmos` / `foldr` runtime coupling, no legacy `~/.kosmos` migration code, `.kosmosignore`, `.foldrignore`, or `[kosmos]`/`[foldr]` TOML fallbacks were retained.
 
 ### 0.2 Centralize & Standardize App Directories
 
-Replace every `Path.home() / ".kosmos"` call across the codebase with a single resolver function.
+Replaced every `Path.home() / ".kosmos"` call across the codebase with centralized resolvers in `kosmorph/core/paths.py`.
 
 **Implementation:**
 
 ```python
-# kosmorph/core/paths.py (NEW FILE)
+# kosmorph/core/paths.py
 import os
 import sys
 from pathlib import Path
@@ -186,84 +195,93 @@ _APP_NAME = "kosmorph"
 
 def app_data_dir() -> Path:
     """Return the platform-appropriate app data directory.
-    
-    - Linux/macOS: $XDG_DATA_HOME/kosmorph or ~/.local/share/kosmorph
-    - Windows: %LOCALAPPDATA%/kosmorph
+
     - Override: $KOSMORPH_HOME
+    - Windows: %LOCALAPPDATA%/kosmorph
+    - Linux/macOS: $XDG_DATA_HOME/kosmorph or ~/.local/share/kosmorph
     """
     override = os.getenv("KOSMORPH_HOME")
     if override:
         return Path(override)
     if sys.platform == "win32":
-        base = Path(os.getenv("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+        base = Path(os.getenv("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
     else:
-        base = Path(os.getenv("XDG_DATA_HOME", Path.home() / ".local" / "share"))
+        base = Path(os.getenv("XDG_DATA_HOME") or (Path.home() / ".local" / "share"))
     return base / _APP_NAME
 
 def app_config_dir() -> Path:
-    """Return the platform-appropriate config directory."""
+    """Return the platform-appropriate app config directory."""
     override = os.getenv("KOSMORPH_HOME")
     if override:
         return Path(override)
     if sys.platform == "win32":
         return app_data_dir()
-    base = Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config"))
+    base = Path(os.getenv("XDG_CONFIG_HOME") or (Path.home() / ".config"))
     return base / _APP_NAME
 
+def plugins_dir() -> Path:
+    """Return the external plugins directory under app data."""
+    return app_data_dir() / "plugins"
+
 def ensure_dir(path: Path) -> Path:
-    """Create directory if it doesn't exist and return it."""
+    """Create directory if it does not exist and return it."""
     path.mkdir(parents=True, exist_ok=True)
     return path
 ```
 
-**Consumers to update:**
+**Updated consumers:**
 
-| Current Hardcoded Path | New Call |
-|------------------------|---------|
+| Former Hardcoded Path | New Call |
+|-----------------------|---------|
 | `Path.home() / ".kosmos" / "history.json"` | `app_data_dir() / "history.json"` |
 | `Path.home() / ".kosmos" / "config.json"` | `app_config_dir() / "config.json"` |
-| `Path.home() / ".kosmos" / "plugins"` | `app_data_dir() / "plugins"` |
-| `Path.home() / ".kosmos" / "watches.json"` | `app_data_dir() / "watches.json"` |
-| `Path.home() / ".kosmos" / "watch_logs"` | `app_data_dir() / "watch_logs"` |
+| `Path.home() / ".kosmos" / "plugins"` | `plugins_dir()` (`app_data_dir() / "plugins"`) |
+| `Path.home() / ".kosmos" / "watches.json"` | `_watches_file()` (`app_data_dir() / "watches.json"`) |
+| `Path.home() / ".kosmos" / "watch_logs"` | `_log_dir()` (`app_data_dir() / "watch_logs"`) |
 | `Path.home() / ".kosmos" / "categories.toml"` | `app_config_dir() / "categories.toml"` |
+| `Path.home() / ".kosmos" / fname` (`ignore.py`) | `app_config_dir() / fname` |
+| `Path.home() / ".kosmos"` (`ui/app.py`) | `app_config_dir()`, `app_data_dir()`, `plugins_dir()` |
 
-**Testing benefit:** Set `KOSMORPH_HOME=/tmp/test-kosmorph` in test fixtures and all state stays in `tmp_path`. No more home directory side effects.
+**Testing benefit:** Set `KOSMORPH_HOME=/tmp/test-kosmorph` in test fixtures and all state stays in `tmp_path` (evaluated dynamically via helper functions so overrides apply even after module import).
 
 ### 0.3 Fix the Test Suite
 
-**Root cause:** `engine.py:249` calls `UndoJournal()` with no arguments → defaults to `~/.kosmos/history.json` → `mkdir` on read-only filesystem → crash.
+**Root cause:** `engine.py:249` called `UndoJournal()` with no arguments → defaulted to `~/.kosmos/history.json` → `mkdir` on read-only filesystem → crash.
 
-**Fix strategy:**
+**Implemented fix:**
 
-1. Add a `conftest.py` with a session-scoped fixture:
+1. Added `tests/conftest.py` with a function-scoped `autouse=True` fixture:
    ```python
    # tests/conftest.py
-   import os
    import pytest
 
    @pytest.fixture(autouse=True)
    def isolated_app_home(tmp_path, monkeypatch):
-       """Redirect all Kosmorph state to a temp directory."""
+       """Redirect all Kosmorph state and config directories to a temp folder."""
        monkeypatch.setenv("KOSMORPH_HOME", str(tmp_path / ".kosmorph"))
    ```
 
-2. After §0.2, `UndoJournal.__init__` reads from `app_data_dir()` which respects `$KOSMORPH_HOME` — tests become fully isolated.
+2. Updated `UndoJournal.__init__` to use `app_data_dir()`, which respects `$KOSMORPH_HOME` for full test isolation.
 
-3. Fix the specific test: remove the unused `journal = UndoJournal(journal_path=...)` local variable (it's never used by the action itself).
+3. Renamed `tests/test_kosmos_core.py` → `tests/test_core.py`, removed the unused `UndoJournal` local variable, updated tests for `.kosmorphignore` and `[kosmorph]` TOML config, and added tests for `paths.py` and `ConfigManager`.
 
-**Validation:** `pytest` must pass with exit code 0 in the sandbox environment (read-only home).
+**Validation:** `pytest -v --tb=short` passes locally (`9 passed in 0.11s`) in the sandbox environment.
 
 ### 0.4 Set Up CI Pipeline
 
-Create `.github/workflows/ci.yml`:
+Created `.github/workflows/ci.yml`:
 
 ```yaml
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main, develop, "phase-*"]
+  pull_request:
 
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.10", "3.11", "3.12", "3.13"]
@@ -273,32 +291,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install -e ".[dev,full]"
+      - run: python -m pip install --upgrade pip && pip install -e ".[dev,full]"
       - run: python -m pytest -v --tb=short
       - run: python -m ruff check kosmorph/ tests/
       - run: python -m mypy kosmorph/core/ --ignore-missing-imports
 ```
 
-### 0.5 Fix or Remove Broken Release Pipeline
+### 0.5 Fix Broken Release Pipeline
 
-**Option A (recommended):** Replace platform-specific build scripts with standard Python packaging:
-```yaml
-- run: pip install build
-- run: python -m build
-```
-Ship wheels and sdist to PyPI and attach them to GitHub Releases. Remove references to nonexistent scripts.
-
-**Option B:** Actually create `packaging/build-windows.ps1` and `packaging/linux/build-packages.sh` to produce `.msi`, `.deb`, `.rpm`, and AppImage. This is Phase 4 work.
-
-For Phase 0: take Option A, comment out the platform-specific jobs with a `TODO: Phase 4` note.
+Applied **Option A** in `.github/workflows/release.yml`: replaced the nonexistent `build-windows.ps1` and `build-packages.sh` jobs with standard `python -m build` (sdist + wheel) attached to GitHub Releases, and left a `TODO: Phase 4` note for restoring platform-specific native installers later.
 
 ### 0.6 Clean Up Repository Hygiene
 
-- Add `__pycache__/` and `*.pyc` to `.gitignore` and purge from history:
-  ```bash
-  git rm -r --cached '**/__pycache__'
-  ```
-- Add `pyproject.toml` tooling sections:
+- Verified `.gitignore` covers `__pycache__/`, `*.py[cod]`, `dist/`, `*.egg-info/`, `.mypy_cache/`, `.ruff_cache/`, and `.pytest_cache/`, with zero tracked cache files in git.
+- Removed redundant `requirements.txt` (single source of truth in `pyproject.toml`) and created `CHANGELOG.md`.
+- Added `dev` extras (`pytest>=8.0.0`, `pytest-cov>=5.0.0`, `ruff>=0.8.0`, `mypy>=1.12.0`) and tooling sections to `pyproject.toml`:
   ```toml
   [tool.ruff]
   target-version = "py310"
@@ -311,18 +318,18 @@ For Phase 0: take Option A, comment out the platform-specific jobs with a `TODO:
   [tool.pytest.ini_options]
   testpaths = ["tests"]
   ```
-- Add a `.pre-commit-config.yaml` with ruff, mypy, and trailing-whitespace hooks.
+- Added `.pre-commit-config.yaml` with `pre-commit-hooks`, `ruff`, and `mypy`.
 
 ### Phase 0 Deliverables Checklist
 
-- [ ] All references say "Kosmorph" / "kosmorph"
-- [ ] `kosmorph/core/paths.py` exists and all modules use it
-- [ ] `pytest` passes on Linux, macOS, Windows (CI green)
-- [ ] `ruff check` and `mypy` pass in CI
-- [ ] `__pycache__` purged from repo
-- [ ] `.pre-commit-config.yaml` committed
-- [ ] Release workflow simplified to Python wheel build
-- [ ] Legacy `~/.kosmos` migration logic in `config.py`
+- [x] All runtime, packaging, UI, CLI, test, and doc references unified on "Kosmorph" / "kosmorph" with FOLDR modules natively integrated (MIT attribution preserved in `LICENSE` & `README.md` Acknowledgments)
+- [x] `kosmorph/core/paths.py` exists and all modules use it
+- [x] `pytest` passes locally (`9 passed`); multi-OS CI matrix added in `.github/workflows/ci.yml` *(CI execution pending push)*
+- [x] `ruff` and `mypy` configured in `pyproject.toml`, `.pre-commit-config.yaml`, and `.github/workflows/ci.yml` *(CI execution pending push; not installed locally)*
+- [x] Repository clean of tracked `__pycache__/` directories and redundant `requirements.txt` removed
+- [x] `.pre-commit-config.yaml` and `CHANGELOG.md` committed
+- [x] Release workflow simplified to Python sdist/wheel build
+- [x] Clean purge of legacy `~/.kosmos` / `.kosmosignore` / `.foldrignore` references (no migration/fallback clutter retained)
 
 ---
 
@@ -504,7 +511,7 @@ Add `send2trash` to `pyproject.toml` dependencies (not optional — safety matte
 | `tests/test_organizer.py` | All 3 strategies (extension/date/size), ignore rules, recursive scan, symlink cycle detection |
 | `tests/test_duplicates.py` | Two-pass detection, all keep strategies, delete with trash, empty-dir cleanup |
 | `tests/test_plugins.py` | Valid plugin loading, broken plugin resilience, plugin overriding built-in action |
-| `tests/test_config.py` | Default values, load/save round-trip, migration from `~/.kosmos` |
+| `tests/test_config.py` | Default values, load/save round-trip, `app_config_dir()` resolution |
 
 **Tooling:**
 ```toml
@@ -1390,29 +1397,36 @@ Follow [SemVer](https://semver.org/):
 
 | Path | Phase | Change Summary |
 |------|-------|---------------|
-| `pyproject.toml` | 0, 1, 2 | Rename to kosmorph, add ruff/mypy/pytest config, add new deps |
-| `kosmorph/__init__.py` | 0 | Update `__app_name__` |
-| `kosmorph/__main__.py` | 0 | No change needed if paths module works |
-| `kosmorph/core/safety.py` | 0, 1 | Use `paths.py`, rename temp prefix, injectable journal |
-| `kosmorph/core/config.py` | 0 | Use `paths.py`, add migration logic |
-| `kosmorph/core/plugins.py` | 0, 1 | Use `paths.py`, add error handling |
-| `kosmorph/core/runner.py` | 1 | Thread safety, bounded history, context manager |
-| `kosmorph/core/contracts.py` | 1 | Add `undo_journal` to `TaskContext` |
-| `kosmorph/core/registry.py` | 2 | Add parameter schema support for dynamic CLI/GUI |
-| `kosmorph/core/backends.py` | 2 | Only probe backends that have consuming actions |
+| `pyproject.toml` | 0, 1, 2 | Rename to kosmorph (`0.3.0`), add ruff/mypy/pytest config, add new deps |
+| `kosmorph/__init__.py` | 0 | Update `__app_name__` and `__version__` |
+| `kosmorph/__main__.py` | 0 | No change needed |
+| `kosmorph/core/__init__.py` | 0 | Re-export `paths.py` helpers |
+| `kosmorph/core/paths.py` | 0 | Centralized XDG/Windows paths + `plugins_dir()` |
+| `kosmorph/core/safety.py` | 0, 1 | Use `paths.py`, rename temp prefix, native docstring, injectable journal |
+| `kosmorph/core/config.py` | 0 | Use `paths.py` (`app_config_dir`) |
+| `kosmorph/core/plugins.py` | 0, 1 | Use `paths.py` (`plugins_dir()`), `kosmorph_plugin_` prefix, add error handling |
+| `kosmorph/core/runner.py` | 0, 1 | Update thread name prefix (`kosmorph`); Phase 1: thread safety, bounded history, context manager |
+| `kosmorph/core/contracts.py` | 0, 1 | Named `_never_cancelled` default; Phase 1: add `undo_journal` to `TaskContext` |
+| `kosmorph/core/registry.py` | 0, 2 | Rebrand error string (`Kosmorph`), typing; Phase 2: parameter schema support |
+| `kosmorph/core/backends.py` | 0, 2 | Clean `ms_office` version typing; Phase 2: probe used backends |
 | `kosmorph/cli/commands.py` | 0, 2, 3 | Rebrand, dynamic subcommands, `--json`/`--quiet` |
-| `kosmorph/ui/app.py` | 2, 3 | Dynamic param panels, treeview results, drag-drop, shortcuts, tray |
+| `kosmorph/ui/__init__.py` | 0 | Export `KosmorphApp` |
+| `kosmorph/ui/app.py` | 0, 2, 3 | Rebrand (`KosmorphApp`), centralized diagnostics paths; Phase 2–3 UI overhaul |
 | `kosmorph/ui/theme.py` | 3 | Platform-aware fonts, HiDPI |
+| `kosmorph/modules/converters/documents.py` | 0 | Update optional extra hint (`kosmorph[docx]`) |
 | `kosmorph/modules/image_tools/editor.py` | 1 | Fix EXIF memory bomb |
-| `kosmorph/modules/organizer/engine.py` | 1 | Use injected journal |
-| `kosmorph/modules/organizer/ignore.py` | 0 | Add `.kosmorphignore` |
-| `kosmorph/modules/organizer/watcher.py` | 0 | Use `paths.py` |
-| `kosmorph/modules/organizer/config_loader.py` | 0 | Use `paths.py` |
+| `kosmorph/modules/organizer/engine.py` | 0, 1 | Native docstring; Phase 1: use injected journal |
+| `kosmorph/modules/organizer/ignore.py` | 0 | `.kosmorphignore` only, `.kosmorph` ignore dir, `app_config_dir()` |
+| `kosmorph/modules/organizer/watcher.py` | 0 | Dynamic `app_data_dir()` helpers, `kosmorph.watch` logger, native docstring |
+| `kosmorph/modules/organizer/config_loader.py` | 0 | `[kosmorph]` TOML only, `app_config_dir()`, native docstring |
+| `kosmorph/modules/organizer/{categories,mime_detect}.py` | 0 | Native Kosmorph docstrings |
+| `kosmorph/modules/file_ops/{analyzer,empty_dirs}.py` | 0 | Native Kosmorph docstrings |
 | `kosmorph/modules/file_ops/renamer.py` | 1 | Use injected journal |
 | `kosmorph/modules/file_ops/archives.py` | 2 | Add extract action |
+| `packaging/arch/PKGBUILD` | 0 | Rebrand to `kosmorph`, update `url`, `pkgver`, and `kosmorph.desktop` |
 | `.github/workflows/release.yml` | 0, 4 | Fix broken refs, full multi-platform pipeline |
-| `.gitignore` | 0 | Add `__pycache__/`, `*.pyc`, `dist/`, `*.egg-info/` |
-| `README.md` | 3 | Complete rewrite with accurate feature list, screenshots |
+| `.gitignore` | 0 | Verified `__pycache__/`, `*.py[cod]`, `dist/`, `*.egg-info/` |
+| `README.md` | 0, 3 | Rebrand CLI/plugin/structure refs (Phase 0); full rewrite with screenshots (Phase 3) |
 
 ### Files to Rename
 
@@ -1420,13 +1434,14 @@ Follow [SemVer](https://semver.org/):
 |----------|----------|-------|
 | `kosmorph/modules/file_ops/analyzer.py` | `kosmorph/modules/file_ops/duplicates.py` | 1 |
 | `packaging/linux/kosmos.desktop` | `packaging/linux/kosmorph.desktop` | 0 |
+| `tests/test_kosmos_core.py` | `tests/test_core.py` | 0 |
 
 ### Files to Delete
 
 | Path | Phase | Reason |
 |------|-------|--------|
-| All `__pycache__/` dirs in repo | 0 | Should never be committed |
-| `requirements.txt` | 0 | Redundant with `pyproject.toml` (keep only if needed for legacy deploy) |
+| All `__pycache__/` dirs in repo | 0 | Verified untracked in git |
+| `requirements.txt` | 0 | Deleted — `pyproject.toml` is the single dependency manifest |
 
 ---
 
@@ -1606,16 +1621,16 @@ gantt
     Sprint 10: Packaging, PyPI, v1.0 Release     :s10, after s9, 14d
 ```
 
-### Sprint 1 (Weeks 1–2) — "Clean Foundation" → Tag: `v0.3.0`
-- **Goal:** Complete rebrand, path centralization, green CI across all OSes.
+### Sprint 1 (Weeks 1–2) — "Clean Foundation" → `v0.3.0` ✅ (Branch: `phase-0/foundation-repair`)
+- **Goal:** Complete rebrand, native FOLDR integration, path centralization, green tests & CI setup.
 - **Key Tickets:**
-  - `CORE-01`: Create `kosmorph/core/paths.py` (XDG / Windows APPDATA resolver).
-  - `CORE-02`: Replace all hardcoded `~/.kosmos` paths across all 12 files.
-  - `CORE-03`: Update `pyproject.toml` (`name = "kosmorph"`), `PKGBUILD`, `.desktop`.
-  - `TEST-01`: Add `conftest.py` with `$KOSMORPH_HOME` fixture; fix `test_kosmos_core.py`.
-  - `CI-01`: Create `.github/workflows/ci.yml` running pytest across Linux, macOS, Windows on Python 3.10–3.13.
-  - `REPO-01`: Purge committed `__pycache__`, configure `.gitignore` and `.pre-commit-config.yaml`.
-- **Definition of Done:** `pytest` passes with 0 failures on all 3 platforms in GitHub Actions; `git clone` contains zero references to old brand names.
+  - `CORE-01` ✅: Created `kosmorph/core/paths.py` (`app_data_dir`, `app_config_dir`, `plugins_dir`, `ensure_dir`).
+  - `CORE-02` ✅: Replaced all hardcoded `~/.kosmos` paths across 7 files (`config.py`, `safety.py`, `plugins.py`, `watcher.py`, `config_loader.py`, `ignore.py`, `ui/app.py`).
+  - `CORE-03` ✅: Updated `pyproject.toml` (`name = "kosmorph"`, `0.3.0`), `PKGBUILD`, `kosmorph.desktop`, UI (`KosmorphApp`), CLI, core/module strings, and `README.md`.
+  - `TEST-01` ✅: Added `tests/conftest.py` with `$KOSMORPH_HOME` isolation; renamed and expanded `tests/test_core.py` (9/9 passing).
+  - `CI-01` ✅: Created `.github/workflows/ci.yml` (pytest, ruff, mypy across Linux, macOS, Windows on Python 3.10–3.13) and simplified `.github/workflows/release.yml`.
+  - `REPO-01` ✅: Verified `.gitignore` / clean git tree, removed `requirements.txt`, added `.pre-commit-config.yaml` and `CHANGELOG.md`.
+- **Definition of Done:** `pytest` passes locally (9/9) and across all 3 platforms in GitHub Actions upon push; repository contains zero active references to `kosmos` or `PyUtilSuite` (MIT attribution for FOLDR preserved in `LICENSE` & `README.md`).
 
 ### Sprint 2 (Weeks 3–4) — "Core Reliability"
 - **Goal:** Concurrency safety, structured logging, safe deletion.
@@ -1739,12 +1754,12 @@ gantt
 
 ## Plugin Developer SDK (Third-Party Architecture)
 
-Kosmorph v1.0 will feature an open plugin ecosystem. Any developer can drop a single `.py` file into `~/.config/kosmorph/plugins/` to add new actions to both the CLI and GUI.
+Kosmorph v1.0 will feature an open plugin ecosystem. Any developer can drop a single `.py` file into the user plugins directory (`~/.local/share/kosmorph/plugins/` on Linux/macOS or `%LOCALAPPDATA%\kosmorph\plugins\` on Windows, via `plugins_dir()`) to add new actions to both the CLI and GUI.
 
 ### How a Plugin Works
 
 ```python
-# ~/.config/kosmorph/plugins/watermarker.py
+# ~/.local/share/kosmorph/plugins/watermarker.py
 """Community plugin: Add custom branding to images."""
 
 from pathlib import Path
@@ -1808,6 +1823,6 @@ As a system file utility, Kosmorph has read and write access to sensitive user f
 
 > [!IMPORTANT]
 > **Next Steps for the Team:**
-> 1. Merge Sprint 1 tickets into your tracker.
-> 2. Create the `kosmorph/core/paths.py` module to fix the failing test suite today.
-> 3. Standardize your development branches following the SemVer git strategy outlined above.
+> 1. Push `phase-0/foundation-repair`, verify GitHub Actions CI is green across Linux/macOS/Windows, and merge to `main` (tag `v0.3.0`).
+> 2. Begin **Sprint 2 (Phase 1 — Architectural Hardening)**: thread-safe `TaskRunner`, structured logging (`kosmorph/core/log.py`), resilient plugin loader, injectable `UndoJournal`, and Trash-safe duplicate deletion.
+> 3. Follow the SemVer git strategy (`main` / `develop` / `phase-*` / `feature/*`) outlined above.

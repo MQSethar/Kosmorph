@@ -1,4 +1,4 @@
-"""Cross-platform background watch-folder daemon & registry adapted from FOLDR v0.2.1."""
+"""Cross-platform background watch-folder daemon & registry for Kosmorph."""
 
 from __future__ import annotations
 
@@ -16,15 +16,24 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from kosmorph.core.contracts import ConflictPolicy, MoveOperation, TaskContext
+from kosmorph.core.paths import app_data_dir
 from kosmorph.core.safety import UndoJournal, resolve_destination
+
 from .config_loader import load_category_template
 from .engine import _classify_file, organize_folder
 from .ignore import IgnoreRules
 
-_WATCHES_FILE = Path.home() / ".kosmos" / "watches.json"
-_LOG_DIR = Path.home() / ".kosmos" / "watch_logs"
 _SYSTEM = platform.system()
 _IS_WIN = _SYSTEM == "Windows"
+
+
+def _watches_file() -> Path:
+    return app_data_dir() / "watches.json"
+
+
+def _log_dir() -> Path:
+    return app_data_dir() / "watch_logs"
+
 
 _IN_PROGRESS_EXTS: frozenset[str] = frozenset({
     ".crdownload", ".part", ".tmp", ".download",
@@ -33,17 +42,20 @@ _IN_PROGRESS_EXTS: frozenset[str] = frozenset({
 
 
 def _load_watches() -> dict:
-    if _WATCHES_FILE.exists():
+    watches_file = _watches_file()
+    if watches_file.exists():
         try:
-            return json.loads(_WATCHES_FILE.read_text(encoding="utf-8"))
-        except Exception:
-            pass
+            return json.loads(watches_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            # Unreadable or corrupt registry: treat it as empty rather than crashing the CLI.
+            return {}
     return {}
 
 
 def _save_watches(data: dict) -> None:
-    _WATCHES_FILE.parent.mkdir(parents=True, exist_ok=True)
-    _WATCHES_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    watches_file = _watches_file()
+    watches_file.parent.mkdir(parents=True, exist_ok=True)
+    watches_file.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
 def _is_alive(pid: int) -> bool:
@@ -128,9 +140,10 @@ def spawn_daemon(target: Path, dry_run: bool = False, recursive: bool = False) -
     old_pp = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = root + (sep + old_pp if old_pp else "")
 
-    _LOG_DIR.mkdir(parents=True, exist_ok=True)
+    log_dir = _log_dir()
+    log_dir.mkdir(parents=True, exist_ok=True)
     safe = target.name.replace(" ", "_").replace("/", "_").replace("\\", "_")
-    log_file = _LOG_DIR / f"{safe}.log"
+    log_file = log_dir / f"{safe}.log"
 
     with open(log_file, "a", encoding="utf-8") as lf:
         if _IS_WIN:
@@ -181,7 +194,7 @@ def kill_watch(path: Path) -> tuple[bool, str]:
             os.kill(pid, signal.SIGTERM)
         remove_watch(path)
         return True, f"Stopped watcher (PID {pid})"
-    except Exception as exc:
+    except (OSError, AttributeError) as exc:
         remove_watch(path)
         return False, f"Error stopping PID {pid}: {exc}"
 
@@ -214,9 +227,10 @@ def run_watch(
         return False, "Optional dependency 'watchdog' is not installed. Run: pip install watchdog"
 
     base = base.resolve()
-    _LOG_DIR.mkdir(parents=True, exist_ok=True)
-    log_file = _LOG_DIR / f"{base.name.replace(' ', '_')}.log"
-    logger = logging.getLogger(f"kosmos.watch.{base.name}")
+    log_dir = _log_dir()
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_file = log_dir / f"{base.name.replace(' ', '_')}.log"
+    logger = logging.getLogger(f"kosmorph.watch.{base.name}")
     if not logger.handlers:
         fh = logging.FileHandler(log_file, encoding="utf-8")
         fh.setFormatter(logging.Formatter("%(asctime)s  %(levelname)-8s  %(message)s"))

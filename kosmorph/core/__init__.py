@@ -1,24 +1,29 @@
+from .backends import BackendStatus, detect_backends
+from .config import ConfigManager
 from .contracts import ConflictPolicy, MoveOperation, TaskContext, TaskResult
+from .paths import app_config_dir, app_data_dir, ensure_dir, plugins_dir
 from .registry import ActionSpec, register_action, registry
 from .runner import JobHandle, TaskRunner
 from .safety import UndoJournal, atomic_output, resolve_destination
-from .backends import BackendStatus, detect_backends
-from .config import ConfigManager
 
 __all__ = [
+    "ActionSpec",
+    "BackendStatus",
+    "ConfigManager",
     "ConflictPolicy",
+    "JobHandle",
     "MoveOperation",
     "TaskContext",
     "TaskResult",
-    "ActionSpec",
-    "register_action",
-    "registry",
-    "JobHandle",
     "TaskRunner",
     "UndoJournal",
+    "app_config_dir",
+    "app_data_dir",
     "atomic_output",
-    "resolve_destination",
-    "BackendStatus",
     "detect_backends",
-    "ConfigManager",
+    "ensure_dir",
+    "plugins_dir",
+    "register_action",
+    "registry",
+    "resolve_destination",
 ]

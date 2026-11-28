@@ -1,13 +1,15 @@
-"""Ignore-rule engine adapted from FOLDR v0.2.1 (supports .kosmosignore & .foldrignore)."""
+"""Ignore-rule engine for Kosmorph folder organization (.kosmorphignore)."""
 
 from __future__ import annotations
 
 import fnmatch
 from pathlib import Path
 
-IGNORE_FILENAMES = (".kosmosignore", ".foldrignore")
+from kosmorph.core.paths import app_config_dir
 
-ALWAYS_IGNORE_DIRS = {".git", ".svn", ".hg", "__pycache__", "node_modules", ".venv", "venv", ".kosmos"}
+IGNORE_FILENAMES = (".kosmorphignore",)
+
+ALWAYS_IGNORE_DIRS = {".git", ".svn", ".hg", "__pycache__", "node_modules", ".venv", "venv", ".kosmorph"}
 ALWAYS_IGNORE_FILES = {".DS_Store", "Thumbs.db", "desktop.ini"}
 
 
@@ -33,7 +35,7 @@ class IgnoreRules:
 
         if use_global:
             for fname in IGNORE_FILENAMES:
-                g_file = Path.home() / ".kosmos" / fname
+                g_file = app_config_dir() / fname
                 if g_file.is_file():
                     self._load_file(g_file)
 

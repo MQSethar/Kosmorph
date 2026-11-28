@@ -1,4 +1,4 @@
-"""Core file organization engine adapted from FOLDR v0.2.1."""
+"""Core file organization engine for Kosmorph."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from pathlib import Path
 from kosmorph.core.contracts import ConflictPolicy, MoveOperation, TaskContext, TaskResult
 from kosmorph.core.registry import register_action
 from kosmorph.core.safety import UndoJournal, resolve_destination
+
 from .config_loader import load_category_template
 from .ignore import IgnoreRules
 from .mime_detect import category_from_mime

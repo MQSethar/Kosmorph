@@ -1,7 +1,8 @@
 import sys
+
 import kosmorph.modules  # noqa: F401
-from kosmorph.core.plugins import load_external_plugins
 from kosmorph.cli.commands import run_cli
+from kosmorph.core.plugins import load_external_plugins
 
 
 def main() -> None:

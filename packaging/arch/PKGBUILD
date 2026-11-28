@@ -1,10 +1,10 @@
 # Maintainer: Usman Shah Rashdi
-pkgname=kosmos
-pkgver=0.2.0
+pkgname=kosmorph
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="Cross-platform, zero-bloat file conversion, smart folder organization, and document utility suite"
 arch=('any')
-url="https://github.com/Usman-Shah-Rashdi/PyUtilSuite"
+url="https://github.com/Usman-Shah-Rashdi/Kosmorph"
 license=('MIT')
 depends=(
     'python>=3.10'
@@ -32,7 +32,7 @@ build() {
 package() {
     cd "${srcdir}/${pkgname}-${pkgver}"
     python -m installer --destdir="${pkgdir}" dist/*.whl
-    install -Dm644 packaging/linux/kosmos.desktop "${pkgdir}/usr/share/applications/kosmos.desktop"
+    install -Dm644 packaging/linux/kosmorph.desktop "${pkgdir}/usr/share/applications/kosmorph.desktop"
     install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
     install -Dm644 README.md "${pkgdir}/usr/share/doc/${pkgname}/README.md"
 }

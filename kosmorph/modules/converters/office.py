@@ -1,6 +1,7 @@
 import subprocess
 import sys
 from pathlib import Path
+
 from kosmorph.core.backends import detect_backends
 from kosmorph.core.contracts import TaskContext, TaskResult
 from kosmorph.core.registry import register_action
@@ -107,7 +108,7 @@ def office_to_pdf(ctx: TaskContext, paths: list[str | Path], output_dir: str | P
             if generated != dest:
                 generated.replace(dest)
             outputs.append(dest)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - per-file isolation: one bad input must not abort the batch
             errors.append(f"{src.name}: {exc}")
 
     return TaskResult(success=len(errors) == 0, message=f"Converted {len(outputs)} Office file(s) to PDF.", outputs=outputs, errors=errors)

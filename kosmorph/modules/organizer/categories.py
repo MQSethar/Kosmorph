@@ -1,4 +1,4 @@
-"""31-category file classification table adapted from FOLDR v0.2.1."""
+"""31-category file classification table for Kosmorph."""
 
 CATEGORIES_TEMPLATE: dict[str, dict] = {
     "Documents": {

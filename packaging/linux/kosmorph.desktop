@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Kosmos
+Name=Kosmorph
 GenericName=File & Document Utility Suite
 Comment=Convert, organize, and manage files and documents
-Exec=kosmos gui
+Exec=kosmorph gui
 Icon=utilities-file-archiver
 Terminal=false
 Categories=Utility;FileTools;Office;
-Keywords=file;converter;organizer;pdf;foldr;kosmos;
+Keywords=file;converter;organizer;pdf;kosmorph;

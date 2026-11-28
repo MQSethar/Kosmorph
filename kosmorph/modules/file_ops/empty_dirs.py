@@ -1,4 +1,4 @@
-"""Recursively-empty directory scanner & safe cleaner adapted from FOLDR v0.2.1."""
+"""Recursively-empty directory scanner & safe cleaner for Kosmorph."""
 
 from __future__ import annotations
 

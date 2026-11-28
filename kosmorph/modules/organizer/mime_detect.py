@@ -1,4 +1,4 @@
-"""Content-based MIME & magic-header detection adapted from FOLDR v0.2.1."""
+"""Content-based MIME & magic-header detection for Kosmorph."""
 
 from __future__ import annotations
 
@@ -70,12 +70,19 @@ def is_magic_available() -> bool:
     return _MAGIC_AVAILABLE
 
 
+def _libmagic_mime(path: Path) -> str | None:
+    """Best effort: libmagic raises a wide, undocumented set of errors on odd files."""
+    try:
+        return _magic.from_file(str(path), mime=True)
+    except Exception:  # noqa: BLE001 - libmagic is optional and entirely best effort
+        return None
+
+
 def detect_mime(path: Path) -> str | None:
     if _MAGIC_AVAILABLE:
-        try:
-            return _magic.from_file(str(path), mime=True)
-        except Exception:
-            pass
+        mime = _libmagic_mime(path)
+        if mime:
+            return mime
     mime, _ = mimetypes.guess_type(str(path))
     return mime
 

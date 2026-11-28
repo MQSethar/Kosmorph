@@ -7,16 +7,16 @@ from .watcher import get_watches, kill_watch, run_watch, spawn_daemon
 
 __all__ = [
     "CATEGORIES_TEMPLATE",
-    "ensure_categories_toml",
-    "load_category_template",
-    "organize_folder",
-    "plan_organization",
     "IgnoreRules",
     "category_from_mime",
     "detect_mime",
-    "is_magic_available",
+    "ensure_categories_toml",
     "get_watches",
+    "is_magic_available",
     "kill_watch",
+    "load_category_template",
+    "organize_folder",
+    "plan_organization",
     "run_watch",
     "spawn_daemon",
 ]

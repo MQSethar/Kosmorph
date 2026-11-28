@@ -1,5 +1,6 @@
 import csv
 from pathlib import Path
+
 from kosmorph.core.contracts import TaskContext, TaskResult
 from kosmorph.core.registry import register_action
 from kosmorph.core.safety import atomic_output, resolve_destination
@@ -36,10 +37,9 @@ def deduplicate_csv(ctx: TaskContext, path: str | Path, delimiter: str = ",") ->
                 seen.add(key)
                 unique_rows.append(row)
 
-    with atomic_output(dest) as tmp:
-        with open(tmp, "w", encoding="utf-8", newline="") as out_f:
-            writer = csv.writer(out_f, delimiter=delimiter)
-            writer.writerows(unique_rows)
+    with atomic_output(dest) as tmp, open(tmp, "w", encoding="utf-8", newline="") as out_f:
+        writer = csv.writer(out_f, delimiter=delimiter)
+        writer.writerows(unique_rows)
 
     return TaskResult(
         success=True,
