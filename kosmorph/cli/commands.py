@@ -44,7 +44,7 @@ def print_banner(start_rgb: tuple[int, int, int] = (0, 245, 212), end_rgb: tuple
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="kosmos", description="Kosmos File & Document Utility Suite")
+    parser = argparse.ArgumentParser(prog="kosmorph", description="Kosmorph File & Document Utility Suite")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command")
 

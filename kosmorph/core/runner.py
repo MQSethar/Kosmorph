@@ -20,7 +20,7 @@ class JobHandle:
 
 class TaskRunner:
     def __init__(self, max_workers: int = 2):
-        self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="kosmos")
+        self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="kosmorph")
         self._history: list[JobHandle] = []
         self._counter = 0
 

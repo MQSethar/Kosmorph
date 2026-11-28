@@ -1,4 +1,4 @@
-"""Two-pass SHA-256 duplicate detection & cleanup adapted from FOLDR v0.2.1."""
+"""Two-pass SHA-256 duplicate detection & cleanup for Kosmorph."""
 
 from __future__ import annotations
 

@@ -18,11 +18,15 @@ class MoveOperation:
     category: str = ""
 
 
+def _never_cancelled() -> bool:
+    return False
+
+
 @dataclass(slots=True)
 class TaskContext:
     """Execution context passed to every backend action."""
     on_progress: Optional[Callable[[int, int, str], None]] = None
-    is_cancelled: Callable[[], bool] = lambda: False
+    is_cancelled: Callable[[], bool] = _never_cancelled
     conflict_policy: ConflictPolicy = ConflictPolicy.RENAME
     dry_run: bool = False
 

@@ -1,4 +1,4 @@
-"""Core file organization engine adapted from FOLDR v0.2.1."""
+"""Core file organization engine for Kosmorph."""
 
 from __future__ import annotations
 

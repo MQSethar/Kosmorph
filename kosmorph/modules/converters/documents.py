@@ -52,7 +52,7 @@ def pdf_to_docx(ctx: TaskContext, paths: list[str | Path], output_dir: str | Pat
     except ImportError as exc:
         return TaskResult(
             success=False,
-            message="Optional dependency 'pdf2docx' is not installed. Run: pip install kosmos[docx]",
+            message="Optional dependency 'pdf2docx' is not installed. Run: pip install kosmorph[docx]",
             errors=[str(exc)],
         )
 

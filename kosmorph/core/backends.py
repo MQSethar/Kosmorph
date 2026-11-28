@@ -47,6 +47,6 @@ def _probe_ms_office() -> BackendStatus:
         import winreg
         with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, r"Word.Application\CurVer") as key:
             ver, _ = winreg.QueryValueEx(key, "")
-            return BackendStatus(name="ms_office", available=True, version=ver)
+            return BackendStatus(name="ms_office", available=True, version=str(ver))
     except OSError:
         return BackendStatus(name="ms_office", available=False)

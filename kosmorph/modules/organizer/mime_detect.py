@@ -1,4 +1,4 @@
-"""Content-based MIME & magic-header detection adapted from FOLDR v0.2.1."""
+"""Content-based MIME & magic-header detection for Kosmorph."""
 
 from __future__ import annotations
 

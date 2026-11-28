@@ -3,10 +3,13 @@ import os
 import shutil
 import tempfile
 import uuid
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 from .contracts import ConflictPolicy, MoveOperation
+from .paths import app_data_dir
 
 
 def resolve_destination(dest: Path, policy: ConflictPolicy) -> Path | None:
@@ -27,10 +30,10 @@ def resolve_destination(dest: Path, policy: ConflictPolicy) -> Path | None:
 
 
 @contextmanager
-def atomic_output(target_path: Path):
+def atomic_output(target_path: Path) -> Iterator[Path]:
     """Write to a temp file in the target directory and atomically replace on success."""
     target_path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(dir=target_path.parent, prefix=".kosmos_")
+    fd, tmp_name = tempfile.mkstemp(dir=target_path.parent, prefix=".kosmorph_")
     os.close(fd)
     tmp_path = Path(tmp_name)
     try:
@@ -46,14 +49,13 @@ def atomic_output(target_path: Path):
 class UndoJournal:
     """
     Non-sequential, ID-based operation history and safe rollback journal.
-    Adapted from FOLDR's git-style revert model: any recorded operation can be
-    undone independently by ID without forcing strict LIFO order, and empty
-    tool-created directories are cleaned up safely.
+    Any recorded operation can be undone independently by ID without forcing
+    strict LIFO order, and empty Kosmorph-created directories are cleaned up safely.
     """
 
     def __init__(self, journal_path: Path | None = None):
         if journal_path is None:
-            journal_path = Path.home() / ".kosmos" / "history.json"
+            journal_path = app_data_dir() / "history.json"
         self.journal_path = journal_path
         self.journal_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -88,7 +90,7 @@ class UndoJournal:
         self.journal_path.write_text(json.dumps(history[-50:], indent=2), encoding="utf-8")
         return op_id
 
-    def list_entries(self, limit: int = 25) -> list[dict]:
+    def list_entries(self, limit: int = 25) -> list[dict[str, Any]]:
         return list(reversed(self._load()))[:limit]
 
     def undo(self, operation_id: str | None = None, dry_run: bool = False) -> tuple[int, int, list[str]]:
@@ -141,7 +143,7 @@ class UndoJournal:
                 logs.append(f"Error restoring {dst.name}: {exc}")
 
         if not dry_run:
-            # Remove only Kosmos-created directories that became empty after restoration
+            # Remove only Kosmorph-created directories that became empty after restoration
             cleanup_candidates = {
                 folder
                 for folder in created_dirs
@@ -159,10 +161,13 @@ class UndoJournal:
 
         return restored, skipped, logs
 
-    def _load(self) -> list[dict]:
+    def _load(self) -> list[dict[str, Any]]:
         if not self.journal_path.exists():
             return []
         try:
-            return json.loads(self.journal_path.read_text(encoding="utf-8"))
+            data = json.loads(self.journal_path.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                return [item for item in data if isinstance(item, dict)]
+            return []
         except (json.JSONDecodeError, OSError):
             return []

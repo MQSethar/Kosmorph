@@ -1,13 +1,15 @@
-"""TOML category configuration loader adapted from FOLDR v0.2.1."""
+"""TOML category configuration loader for Kosmorph folder organization."""
 
 from __future__ import annotations
 
 import logging
 from copy import deepcopy
 from pathlib import Path
+
+from kosmorph.core.paths import app_config_dir
 from .categories import CATEGORIES_TEMPLATE
 
-logger = logging.getLogger("kosmos.organizer.config")
+logger = logging.getLogger("kosmorph.organizer.config")
 
 try:
     import tomllib
@@ -18,21 +20,21 @@ except ImportError:  # Python 3.10 fallback if tomli is installed
         tomllib = None  # type: ignore[assignment]
 
 
-_DEFAULT_TOML = """# Kosmos Category Configuration (TOML)
+_DEFAULT_TOML = """# Kosmorph Category Configuration (TOML)
 # Set merge = true to extend built-in categories, or false to replace them completely.
 
-[kosmos]
+[kosmorph]
 merge = true
 
 # Example custom category:
-# [RAW Photos]
+# ["RAW Photos"]
 # folder = "RAW_Photos"
 # extensions = [".raw", ".cr2", ".nef", ".arw", ".dng"]
 """
 
 
 def default_categories_toml() -> Path:
-    return Path.home() / ".kosmos" / "categories.toml"
+    return app_config_dir() / "categories.toml"
 
 
 def ensure_categories_toml() -> Path:
@@ -46,7 +48,7 @@ def ensure_categories_toml() -> Path:
 def _toml_to_template(data: dict) -> dict[str, dict]:
     template: dict[str, dict] = {}
     for section, value in data.items():
-        if section in {"kosmos", "foldr"} or not isinstance(value, dict):
+        if section == "kosmorph" or not isinstance(value, dict):
             continue
         exts = value.get("extensions") or value.get("ext") or []
         folder = value.get("folder", section)
@@ -73,7 +75,7 @@ def load_category_template(config_path: Path | None = None) -> tuple[dict[str, d
         return deepcopy(CATEGORIES_TEMPLATE), None
 
     user_t = _toml_to_template(raw)
-    meta = raw.get("kosmos") or raw.get("foldr") or {}
+    meta = raw.get("kosmorph") or {}
     should_merge = meta.get("merge", True)
 
     if should_merge:

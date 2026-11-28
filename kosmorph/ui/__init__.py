@@ -1,3 +1,3 @@
-from .app import KosmosApp, launch_gui
+from .app import KosmorphApp, launch_gui
 
-__all__ = ["KosmosApp", "launch_gui"]
+__all__ = ["KosmorphApp", "launch_gui"]
